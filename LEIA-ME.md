@@ -6,12 +6,13 @@ App do professor para o diário do 4º e 5º ano, da SEMED Viseu/PA.
 - Código da turma: 45-XXXXXX. O professor pode digitar só os 6 caracteres.
 - DEMO abre uma turma de demonstração.
 
-## Quem usa o mesmo código
-Ao entrar, o app pergunta quem vai usar o diário naquele aparelho:
-- **Professor(a) regente:** chamada geral, registro de atividades e notas de todos os componentes, menos Educação Física.
-- **Professor(a) de Educação Física:** chamada de Educação Física, registro de atividades e notas de Educação Física.
+## Dois códigos por turma
+Cada turma tem **dois códigos** (aba DIARIO_45, coluna "papel"):
 
-Os dois lançam no mesmo diário da turma. Para trocar de papel, use a aba Turma.
+- **REGENTE:** chamada geral, registro de atividades e notas de todos os componentes, menos Educação Física.
+- **ED. FÍSICA:** chamada, registro e notas só de Educação Física.
+
+Um não vê nem altera o diário do outro: a central confere cada envio. Os dois vão para o mesmo diário da turma no monitoramento.
 
 ## Chamada
 - C = compareceu, F = falta, FJ = falta justificada.
@@ -62,3 +63,4 @@ O professor de Educação Física imprime a parte dele: frequência, registro e 
 
 ## Versões
 - 1.0.0: primeira versão.
+- 1.1.0: um código para o(a) professor(a) regente e outro para o(a) de Educação Física; cada um só vê a sua parte.
