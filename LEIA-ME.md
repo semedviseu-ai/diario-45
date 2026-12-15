@@ -64,3 +64,4 @@ O professor de Educação Física imprime a parte dele: frequência, registro e 
 ## Versões
 - 1.0.0: primeira versão.
 - 1.1.0: um código para o(a) professor(a) regente e outro para o(a) de Educação Física; cada um só vê a sua parte.
+- 1.1.1: impressão — "Ano Letivo" na mesma linha da lista de estudantes e tabela do mapa final alinhada.

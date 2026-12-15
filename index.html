@@ -297,6 +297,9 @@ table.c-hip{width:100%;border-collapse:collapse}
 .c-ajuda{border:.3mm solid #333;border-top:0;padding:4mm 4mm 2mm;height:198mm;position:relative}
 .c-ajuda h3{text-align:center;color:var(--ct);font-size:10pt;margin:0 0 3mm}
 .c-ajuda .l{border-bottom:.25mm solid #00b050;height:6.3mm;font-size:10.5pt;line-height:6.6mm;white-space:nowrap;overflow:hidden;padding-left:1mm}
+.c-anobox{display:flex;align-items:baseline;white-space:nowrap}
+.c-anobox u.g{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;margin:0 4mm 0 2mm}
+.c-anobox u.a{min-width:22mm;margin-left:2mm}
 .q-assin{gap:20mm;padding:12mm 12mm 2mm}
 table.q-reg td.d{font-size:10pt}
 .q-avtit{text-align:center;font-weight:bold;font-size:10.5pt;line-height:1.9;margin-bottom:5mm}
@@ -373,7 +376,7 @@ table.grade.mapa td{min-width:34px}
    do Monitoramento quando há internet.
    ===================================================================== */
 const CONFIG = {
-  VERSAO: '1.1.0',
+  VERSAO: '1.1.1',
   // URL /exec da central (Apps Script). Vazio = central ainda não ligada (modo teste).
   URL_CENTRAL: 'https://script.google.com/macros/s/AKfycbwWKGQA3d97Cjx8nGysDag8VgatVOI5wv9RW7K3mxKoeiEboEWoJEZEMzocmrs3el6V/exec',
   GRUPOS: ['4º Ano','5º Ano','4º e 5º Ano (multisseriada)'],
@@ -1225,7 +1228,7 @@ const Print = {
     for(let p=0; p<Math.max(1,Math.ceil(al.length/40)); p++){
       const parte=al.slice(p*40,p*40+40); let rows='';
       for(let i=0;i<40;i++){ const a=parte[i]; rows+=`<tr><td class="o">${pad(p*40+i+1)}</td><td class="n">${a?esc(a.nome)+(a.ano&&this.mista(t)?` <small>(${a.ano}º ano)</small>`:'')+(a.sit?` <small>(${SIT[a.sit]})</small>`:''):''}</td></tr>`; }
-      out.push(`<div class="pg" style="padding-top:12mm"><div class="c-anobox">Ano de Estudo: <u>${esc(t.grupo)}${t.turma?' – '+esc(t.turma):''}</u> &nbsp;&nbsp;&nbsp;&nbsp; Ano Letivo: <u>${t.ano}</u></div>
+      out.push(`<div class="pg" style="padding-top:12mm"><div class="c-anobox">Ano de Estudo:<u class="g" style="${((t.grupo||'')+(t.turma||'')).length>42?'font-size:9pt':''}">${esc(t.grupo)}${t.turma?' – '+esc(t.turma):''}</u>Ano Letivo:<u class="a">${t.ano}</u></div>
         <table class="c-lista"><thead><tr><th style="width:7%">Ord.</th><th>Nome dos Estudantes</th></tr></thead><tbody>${rows}</tbody></table></div>`);
     }
     return out.join('');
@@ -1287,12 +1290,12 @@ const Print = {
       if(x){ const m=Mapa.linha(t,x,c.k);
         tds=[m.n[0],m.n[1],m.r1,m.n[2],m.n[3],m.r2].map(v=>`<td>${fmtNota(v)}</td>`).join('')+`<td class="b">${fmtNota(m.media)}</td>`+
             m.pond.map(v=>`<td>${fmtNota(v)}</td>`).join('')+`<td>${fmtNota(m.tot)}</td><td>${m.p??''}</td><td>${m.f??''}</td><td class="rf">${esc(m.res)}</td>`;
-      } else tds='<td></td>'.repeat(16);
+      } else tds='<td></td>'.repeat(15);
       rows+=`<tr style="height:${alt}mm"><td class="o">${pad(i+1)}</td>${tds}</tr>`; }
     return `<div class="pg" style="padding-top:12mm"><table class="q-mapa"><thead>
-      <tr><th colspan="17" class="tt">MAPA FINAL DO RESULTADO ESCOLAR</th></tr>
-      <tr><th colspan="17" class="tt">COMPONENTE CURRICULAR – ${c.n.toUpperCase()}</th></tr>
-      <tr><th rowspan="3" style="width:7mm"></th><th colspan="7">AVALIAÇÃO BIMESTRAL</th><th colspan="5">PROCESSO PONDERADO</th><th colspan="4">APROVEITAMENTO ESCOLAR</th></tr>
+      <tr><th colspan="16" class="tt">MAPA FINAL DO RESULTADO ESCOLAR</th></tr>
+      <tr><th colspan="16" class="tt">COMPONENTE CURRICULAR – ${c.n.toUpperCase()}</th></tr>
+      <tr><th rowspan="3" style="width:7mm"></th><th colspan="7">AVALIAÇÃO BIMESTRAL</th><th colspan="5">PROCESSO PONDERADO</th><th colspan="3">APROVEITAMENTO ESCOLAR</th></tr>
       <tr><th rowspan="2">1ªAv</th><th rowspan="2">2ªAv</th><th rowspan="2">Rec</th><th rowspan="2">3ªAv</th><th rowspan="2">4ªAv</th><th rowspan="2">REC</th><th rowspan="2">Média Anual</th>
           <th rowspan="2">1ªAv x2</th><th rowspan="2">2ªAv X3</th><th rowspan="2">3ªAv X2</th><th rowspan="2">4ªAv X3</th><th rowspan="2">Total de Pontos</th><th colspan="2">TOTAL</th><th rowspan="2" style="width:22mm">RESULTADO FINAL</th></tr>
       <tr><th>Presenças</th><th>Faltas</th></tr></thead><tbody>${rows}</tbody></table></div>`;
