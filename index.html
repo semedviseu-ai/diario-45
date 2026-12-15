@@ -804,7 +804,7 @@ const App = {
     const todas = Object.values(DB.estado.turmas), at = DB.estado.atual;
     modal(`<h2>Minhas turmas</h2>
       <ul class="itens">${todas.map(o=>{ const pend = o.modo==='central' ? Entradas.pendentes(o) : 0;
-        return `<li><div class="esp"><b>${esc(o.grupo)} – ${esc(o.turma)}</b> ${o.codigo===at?'<span class="tag">aberta</span>':''} ${pend?'<span class="tag ama">a enviar</span>':''}<br>
+        return `<li><div class="esp"><b>${esc(o.grupo)} – ${esc(o.turma)}</b> ${o.papel==='ef'?'<span class="tag">Ed. Física</span>':(o.modo==='central'?'<span class="tag">regente</span>':'')} ${o.codigo===at?'<span class="tag">aberta</span>':''} ${pend?'<span class="tag ama">a enviar</span>':''}<br>
           <small class="sub">${esc(o.escola)} · ${esc(o.turno||'')} · ${o.ano}${o.modo==='demo'?' · demonstração':' · '+esc(o.codigo)}</small></div>
           ${o.codigo===at?'':`<button class="btn peq pri" onclick="App.trocar('${esc(o.codigo)}')">Abrir</button>`}</li>`; }).join('')}</ul>
       ${Etapa.lista()}
