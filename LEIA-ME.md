@@ -67,3 +67,4 @@ O professor de Educação Física imprime a parte dele: frequência, registro e 
 - 1.1.1: impressão — "Ano Letivo" na mesma linha da lista de estudantes e tabela do mapa final alinhada.
 - 1.2.0: envio automático mais espaçado (cerca de 10 min, e 1 a 2 min depois de mexer), para a central aguentar a rede toda (central v2.26, com fila).
 - 1.3.0: botão Instalar o diário neste aparelho (tela inicial e aba Turma) e link para a página inicial dos diários (todas as etapas).
+- 1.4.0: abre também as turmas do Diário do 6º ao 9º ano (códigos 69-).

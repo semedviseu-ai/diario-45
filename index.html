@@ -376,7 +376,7 @@ table.grade.mapa td{min-width:34px}
    do Monitoramento quando há internet.
    ===================================================================== */
 const CONFIG = {
-  VERSAO: '1.3.0',
+  VERSAO: '1.4.0',
   // URL /exec da central (Apps Script). Vazio = central ainda não ligada (modo teste).
   URL_CENTRAL: 'https://script.google.com/macros/s/AKfycbwWKGQA3d97Cjx8nGysDag8VgatVOI5wv9RW7K3mxKoeiEboEWoJEZEMzocmrs3el6V/exec',
   GRUPOS: ['4º Ano','5º Ano','4º e 5º Ano (multisseriada)'],
@@ -424,7 +424,8 @@ function feriados(a){
    que o professor tem nos outros diários e abrir o outro app direto na turma. Nunca escreve nos dados do outro. */
 const OUTROS = [
   { chave:'diarioEI.v1', url:'../diario-ei/', prefixo:'EI', acao:'abrirTurmaDiario', nome:'Diário da Educação Infantil', etapa:'Educação Infantil' },
-  { chave:'diarioCiclo.v1', url:'../diario-ciclo/', prefixo:'CI', acao:'abrirTurmaCiclo', nome:'Diário do Ciclo', etapa:'Ciclo de Alfabetização' }];
+  { chave:'diarioCiclo.v1', url:'../diario-ciclo/', prefixo:'CI', acao:'abrirTurmaCiclo', nome:'Diário do Ciclo', etapa:'Ciclo de Alfabetização' },
+  { chave:'diario69.v1', url:'../diario-69/', prefixo:'69', acao:'abrirTurma69', nome:'Diário do 6º ao 9º ano', etapa:'6º ao 9º ano' }];
 const Etapa = {
   turmas(o){ try{ const e=JSON.parse(localStorage.getItem(o.chave)||'null'); return e&&e.turmas ? Object.values(e.turmas).filter(t=>t.modo!=='demo') : []; }catch(e){ return []; } },
   qtd(){ return OUTROS.reduce((n,o)=>n+this.turmas(o).length,0); },
