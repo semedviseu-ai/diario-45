@@ -376,7 +376,7 @@ table.grade.mapa td{min-width:34px}
    do Monitoramento quando há internet.
    ===================================================================== */
 const CONFIG = {
-  VERSAO: '1.4.0',
+  VERSAO: '1.5.0',
   // URL /exec da central (Apps Script). Vazio = central ainda não ligada (modo teste).
   URL_CENTRAL: 'https://script.google.com/macros/s/AKfycbwWKGQA3d97Cjx8nGysDag8VgatVOI5wv9RW7K3mxKoeiEboEWoJEZEMzocmrs3el6V/exec',
   GRUPOS: ['4º Ano','5º Ano','4º e 5º Ano (multisseriada)'],
@@ -1046,6 +1046,7 @@ const App = {
       <div class="linha"><button class="btn" onclick="App.exportar()">Baixar backup</button><button class="btn" onclick="App.importar()">Restaurar backup</button></div></div>`;
     h += `<div class="card"><h2>De quem é este diário</h2><p class="sub" style="margin-top:-4px">Este código é do(a) <b>${this.ef(t)?'professor(a) de Educação Física':'professor(a) regente'}</b>${this.ef(t)?': chamada, registro e notas de Educação Física.':': chamada, registro e notas dos componentes (a Educação Física fica com o código do(a) professor(a) de Educação Física).'}</p>
       ${t.modo==='demo'?`<button class="btn" onclick="App.definirPapel('${this.ef(t)?'reg':'ef'}')">Ver como ${this.ef(t)?'professor(a) regente':'professor(a) de Educação Física'} (só na demonstração)</button>`:''}</div>`;
+    h += Importa.cartao(t);
     h += `<div class="card"><h2>Aparelho</h2><div class="linha"><button class="btn" onclick="App.modalTurmas()">Trocar / adicionar turma</button><span class="esp"></span><button class="btn perigo" onclick="App.apagarTurma()">Remover turma deste aparelho</button></div>
       ${Instalar.botao()}
       <p class="sub" style="font-size:12px;margin:10px 0 0">Diário de Classe do 4º e 5º Ano · versão ${CONFIG.VERSAO}</p></div>`;
@@ -1349,6 +1350,227 @@ const Demo = {
     t.sync.pend=false;
     this.diaInicial='2026-11-26';
     return t;
+  }
+};
+
+/* ---------------- importar a planilha Excel do diário (modelo da rede, 4º e 5º ano) ----------------
+   Lê FREQUÊNCIA (chamada, registro de atividades e observação de cada mês),
+   RESULTADOS POR BIMESTRE (classe e extraclasse de cada componente) e RECUPERAÇÃO.
+   Os estudantes são reconhecidos pelo nome. Nada é apagado: só entra o que está na planilha. */
+const Importa = {
+  MESES: ['JANEIRO','FEVEREIRO','MARCO','ABRIL','MAIO','JUNHO','JULHO','AGOSTO','SETEMBRO','OUTUBRO','NOVEMBRO','DEZEMBRO'],
+  norm(s){ return String(s==null?'':s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/[^A-Z0-9 ]/g,' ').replace(/\s+/g,' ').trim(); },
+  comp(s){
+    const n=this.norm(s).replace(/^COM CURRICULAR /,'');
+    if(/^(LINGUA PORTUGUESA|PORT)/.test(n)) return 'LP';
+    if(/^MAT/.test(n)) return 'MT';
+    if(/^CIEN/.test(n)) return 'CN';
+    if(/^HIST/.test(n)) return 'HI';
+    if(/^GEO/.test(n)) return 'GE';
+    if(/^ART/.test(n)) return 'AR';
+    if(/^(ENSINO RELIGIOSO|E REL|ENS REL)/.test(n)) return 'ER';
+    if(/^(EDUCACAO FISICA|E FIS|ED FIS)/.test(n)) return 'EF';
+    if(/^(EDUCACAO AMBIENTAL|E AMB|ED AMB)/.test(n)) return 'EA';
+    return '';
+  },
+  carregarLib(){
+    if(window.XLSX) return Promise.resolve(window.XLSX);
+    return new Promise((ok,erro)=>{ const s=document.createElement('script'); s.src='xlsx.mini.min.js'; s.onload=()=>ok(window.XLSX); s.onerror=()=>erro(new Error('Não foi possível carregar o leitor de planilhas. Abra o app com internet uma vez e tente de novo.')); document.head.appendChild(s); });
+  },
+  /* lê o arquivo e devolve tudo o que encontrou (sem mexer na turma) */
+  ler(wb, X){
+    const out={ escola:'', professor:'', nomes:[], freq:{}, reg:{}, ch:{}, obs:{}, nt:{}, rc:{}, avisos:[] }, me=this;
+    const nomeSet={};
+    const addNome=(n)=>{ const k=me.norm(n); if(k && !nomeSet[k]){ nomeSet[k]=1; out.nomes.push(String(n).trim().replace(/\s+/g,' ')); } return k; };
+    const aba=(re)=>{ const n=wb.SheetNames.find(s=>re.test(me.norm(s))); return n?wb.Sheets[n]:null; };
+    const C=(ws,r,c)=>ws[X.utils.encode_cell({r:r-1,c:c-1})];
+    const V=(ws,r,c)=>{ const x=C(ws,r,c); return x?x.v:undefined; };
+    const T=(ws,r,c)=>{ const v=V(ws,r,c); return v==null?'':String(v).trim(); };
+    const lim=ws=>{ const R=X.utils.decode_range(ws['!ref']||'A1'); return {r:R.e.r+1, c:R.e.c+1}; };
+    const data=(v)=>{ if(typeof v!=='number' || v<35000 || v>80000) return null; const p=X.SSF.parse_date_code(v); return p?{a:p.y,m:p.m,d:p.d}:null; };
+    const ds2=(a,m,d)=>`${a}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const num=(x)=>{ if(!x || x.f) return null; let v=x.v; if(typeof v==='string'){ v=v.trim().replace(',','.'); if(v===''||v==='-') return null; v=Number(v); } return typeof v==='number' && isFinite(v) && v>=0 && v<=10 ? Math.round(v*100)/100 : null; };
+
+    /* ---------- FREQUÊNCIA ---------- */
+    const wf=aba(/^FREQU/);
+    if(!wf) out.avisos.push('A planilha não tem a aba FREQUÊNCIA.');
+    else {
+      const L=lim(wf), inicios=[];
+      for(let c=1;c<=L.c;c++) if(/^ORDEM/.test(me.norm(V(wf,6,c)))) inicios.push(c);
+      let ano=0, anoL=0;
+      for(let c=1;c<=Math.min(L.c,60)&&!anoL;c++) if(/^ANO LETIVO/.test(me.norm(V(wf,3,c)))) for(let k=c+1;k<=c+8;k++){ const n=+T(wf,3,k); if(n>2000&&n<2100){ anoL=n; break; } }
+      ano=anoL;
+      inicios.forEach((c0,ib)=>{
+        const c1=(inicios[ib+1]||L.c+1)-1;
+        if(!out.escola) out.escola=T(wf,2,c0);
+        if(!out.professor) for(let c=c0;c<=c0+4;c++) if(/^PROFESSOR/.test(me.norm(V(wf,4,c)))){ out.professor=T(wf,4,c+1)||T(wf,4,c+2); break; }
+        let mes=0;
+        for(let c=c0;c<=c1;c++) if(/^MES/.test(me.norm(V(wf,4,c)))){ for(let k=c+1;k<=c+8;k++){ const i=me.MESES.indexOf(me.norm(V(wf,4,k))); if(i>=0){ mes=i+1; break; } } break; }
+        let rd=0; for(let r=5;r<=11;r++) if(/^NOMES/.test(me.norm(V(wf,r,c0+1)))){ rd=r; break; }
+        if(!mes || !rd) return;
+        const cols=[], nomeMes=me.MESES[mes-1].toLowerCase(), dm=(d,m)=>String(d).padStart(2,'0')+'/'+String(m).padStart(2,'0');
+        for(let c=c0+2;c<=c1;c++){
+          const h=V(wf,rd,c); if(/^PRESEN/.test(me.norm(h))) break;
+          const p=data(h); if(!p) continue;
+          let a=p.a;
+          if(anoL && a!==anoL){ out.avisos.push(`${nomeMes}: a data ${dm(p.d,p.m)}/${p.a} está com o ano trocado — considerei ${anoL}.`); a=anoL; }
+          if(p.m!==mes) out.avisos.push(`${nomeMes}: a data ${dm(p.d,p.m)} está na folha de ${nomeMes} — considerei ${dm(p.d,mes)}.`);
+          cols.push([c,ds2(a,mes,p.d),p.d]);
+        }
+        if(!ano && cols.length) ano=+cols[0][1].slice(0,4);
+        const usados={}; cols.forEach(x=>{ usados[x[1]]=(usados[x[1]]||0)+1; });
+        cols.forEach((x,i)=>{   // data repetida na mesma folha: a que está fora de ordem vai para um dia útil livre entre as vizinhas
+          if(usados[x[1]]<2) return;
+          const ant=i?cols[i-1][2]:0, prox=cols[i+1]?cols[i+1][2]:32;
+          if(ant<x[2] && x[2]<prox) return;
+          const [a]=x[1].split('-').map(Number), ult=new Date(a,mes,0).getDate();
+          for(let dd=ant+1; dd<Math.min(prox,ult+1); dd++){ const nd=ds2(a,mes,dd), w=new Date(a,mes-1,dd).getDay(); if(w===0||w===6||usados[nd]) continue;
+            out.avisos.push(`${nomeMes}: a data ${dm(x[2],mes)} aparece duas vezes — considerei a que está fora de ordem como ${dm(dd,mes)}. Confira.`); usados[x[1]]--; usados[nd]=1; x[1]=nd; x[2]=dd; break; }
+        });
+        let rObs=0;
+        for(let r=rd+1;r<=rd+70 && r<=L.r;r++){
+          const o=V(wf,r,c0);
+          if(/^OBSERVA/.test(me.norm(o))){ rObs=r; break; }
+          const nome=T(wf,r,c0+1); if(!nome || typeof o!=='number') continue;
+          const k=addNome(nome);
+          cols.forEach(([c,d])=>{
+            const v=me.norm(V(wf,r,c)); let x='';
+            if(v==='C') x='P'; else if(v==='F') x='A'; else if(v==='FJ'||v==='J') x='J';
+            if(x) (out.freq[d]=out.freq[d]||{})[k]=x;
+          });
+        }
+        if(rObs){ for(let r=rObs;r<=rObs+2;r++) for(let c=c0;c<=c0+40;c++){ const s=T(wf,r,c); if(s && !/^OBSERVA/.test(me.norm(s))){ out.obs[ds2(ano||2000,mes,1).slice(0,7)]=s; r=rObs+3; break; } } }
+        // registro de atividades: colunas DIA, C.H e REGISTRO na mesma folha
+        let cD=0,cH=0,cR=0;
+        for(let c=c0;c<=c1;c++){ const h=me.norm(V(wf,2,c)); if(h==='DIA'&&!cD) cD=c; else if(h==='C H'&&!cH) cH=c; else if(/^REGISTRO/.test(h)&&!cR) cR=c; }
+        if(cD && cR){
+          let ult='';
+          for(let r=3;r<=L.r;r++){
+            const p=data(V(wf,r,cD)), txt=T(wf,r,cR);
+            if(p){ const d=ds2(anoL||p.a,mes,p.d); ult=d; if(txt) out.reg[d]=(out.reg[d]?out.reg[d]+'\n':'')+txt; const h=cH?V(wf,r,cH):null; if(typeof h==='number'&&h>0&&h<=10) out.ch[d]=h; }
+            else if(txt && ult && !/^\d+$/.test(txt)) out.reg[ult]+= '\n'+txt;
+          }
+        }
+      });
+      if(!inicios.length) out.avisos.push('Não encontrei as folhas dos meses na aba FREQUÊNCIA.');
+    }
+
+    /* ---------- RESULTADOS POR BIMESTRE ---------- */
+    const wn=aba(/^RESULTADOS POR BIM/);
+    if(wn){
+      const L=lim(wn); let rC=0;
+      for(let r=1;r<=20&&!rC;r++) for(let c=1;c<=L.c;c++) if(/^COM CURRICULAR/.test(me.norm(V(wn,r,c)))){ rC=r; break; }
+      if(rC){
+        const grupos=[]; let b=0; const vistos={};
+        for(let c=1;c<=L.c;c++){ const k=me.comp(V(wn,rC,c)); if(!k) continue; if(!b||vistos[k]){ b++; for(const x in vistos) delete vistos[x]; } vistos[k]=1; grupos.push([c,k,b]); }
+        for(let r=rC+1;r<=rC+80&&r<=L.r;r++){
+          const nome=T(wn,r,1); if(!nome || /^NOMES/.test(me.norm(nome))) continue;
+          const k=addNome(nome);
+          grupos.forEach(([c,ck,bb])=>{
+            if(bb>4 || typeof V(wn,r,c)!=='number') return;
+            const cv=num(C(wn,r,c+1)), xv=num(C(wn,r,c+2)); if(cv==null && xv==null) return;
+            if((cv||0)+(xv||0)>10.0001){ out.avisos.push(`${bb}º bimestre, ${ck}: ${String(nome).trim()} tem classe + extraclasse acima de 10 — nota não importada.`); return; }
+            ((out.nt[bb]=out.nt[bb]||{})[ck]=out.nt[bb][ck]||{})[k]=[cv,xv];
+          });
+        }
+      }
+    }
+
+    /* ---------- RECUPERAÇÃO ---------- */
+    const wr=aba(/^RECUPERA/);
+    if(wr){
+      const L=lim(wr); let rec=0;
+      for(let r=1;r<=15;r++) for(let c=1;c<=L.c;c++){
+        if(!/^RELACAO DOS ESTUDANTES/.test(me.norm(V(wr,r,c)))) continue;
+        rec++; if(rec>2) break;
+        const cols=[]; for(let k=c+1;k<=c+40 && cols.length<9;k++){ const ck=me.comp(V(wr,r,k)); if(ck && !cols.find(x=>x[1]===ck)) cols.push([k,ck]); else if(cols.length && !ck) {} }
+        for(let rr=r+1;rr<=r+70&&rr<=L.r;rr++){
+          const nome=T(wr,rr,c); if(!nome) continue; const k=addNome(nome);
+          cols.forEach(([cc,ck])=>{ const v=num(C(wr,rr,cc)); if(v!=null) ((out.rc[rec]=out.rc[rec]||{})[ck]=out.rc[rec][ck]||{})[k]=v; });
+        }
+      }
+    }
+    return out;
+  },
+
+  /* casa os nomes da planilha com os estudantes da turma */
+  casar(t, nomes){
+    const mapa={}, faltam=[], me=this, porNome={};
+    t.alunos.forEach(a=>{ porNome[me.norm(a.nome)]=a; });
+    const pontas=s=>{ const p=me.norm(s).split(' '); return p[0]+' '+p[p.length-1]; };
+    nomes.forEach(n=>{
+      const k=me.norm(n); let a=porNome[k];
+      if(!a){ const cand=t.alunos.filter(x=>pontas(x.nome)===pontas(n)); if(cand.length===1) a=cand[0]; }
+      if(a) mapa[k]=a.id; else faltam.push(n);
+    });
+    return {mapa, faltam};
+  },
+
+  async escolher(input){
+    const f=input.files && input.files[0]; input.value=''; if(!f) return;
+    try{
+      const X=await this.carregarLib();
+      const wb=X.read(new Uint8Array(await f.arrayBuffer()), {type:'array'});
+      const L=this.ler(wb,X); this.lido=L; this.previa(L, f.name);
+    }catch(e){ console.error(e); toast(e && e.message ? e.message : 'Não consegui ler esta planilha.'); }
+  },
+
+  previa(L, arq){
+    const t=DB.t, ef=App.ef(t);
+    if(t.modo!=='central' && !t.alunos.length) L.criar=true;
+    const {mapa, faltam}=L.criar?{mapa:{},faltam:[]}:this.casar(t, L.nomes); L.mapa=mapa;
+    const dias=Object.keys(L.freq).sort(), reg=Object.keys(L.reg).length;
+    let nN=0; for(const b in L.nt) for(const c in L.nt[b]) if(ef===(c==='EF')) nN+=Object.keys(L.nt[b][c]).length;
+    let nR=0; for(const r in L.rc) for(const c in L.rc[r]) if(ef===(c==='EF')) nR+=Object.keys(L.rc[r][c]).length;
+    const fmt=d=>d.split('-').reverse().join('/');
+    const li=(s)=>`<li style="margin:3px 0">${s}</li>`;
+    let h=`<h2>Importar planilha do diário</h2><p class="sub" style="margin-top:-6px">${esc(arq)}${L.escola?` · ${esc(L.escola)}`:''}${L.professor?` · ${esc(L.professor)}`:''}</p><ul style="padding-left:18px;margin:8px 0">`;
+    h+=li(L.criar ? `<b>${L.nomes.length}</b> estudantes serão criados nesta turma` : `<b>${L.nomes.length-faltam.length}</b> de ${L.nomes.length} estudantes da planilha encontrados nesta turma`);
+    if(!ef){
+      h+=li(dias.length?`Frequência: <b>${dias.length}</b> dias de aula (${fmt(dias[0])} a ${fmt(dias[dias.length-1])})`:'Frequência: nenhuma chamada encontrada');
+      h+=li(`Registro de atividades: <b>${reg}</b> dias · observações de <b>${Object.keys(L.obs).length}</b> mês(es)`);
+    } else h+=li('Código de Ed. Física: entram só as notas de Educação Física (a frequência da planilha é do(a) regente).');
+    h+=li(`Notas dos bimestres: <b>${nN}</b> · recuperações: <b>${nR}</b>${ef?'':' (sem Ed. Física, que é do código de Ed. Física)'}`);
+    h+='</ul>';
+    if(faltam.length) h+=`<div class="aviso" style="background:#fff4e5;border-radius:10px;padding:8px 10px;margin:8px 0;font-size:13px"><b>Não encontrados nesta turma (ficam de fora):</b><br>${faltam.map(esc).join('<br>')}<br><small>Confira se o nome está igual ao do monitoramento.</small></div>`;
+    if(L.avisos.length) h+=`<details style="margin:8px 0;font-size:13px"><summary>${L.avisos.length} aviso(s) da planilha</summary>${L.avisos.map(a=>`<div>• ${esc(a)}</div>`).join('')}</details>`;
+    h+=`<p class="sub" style="font-size:12.5px">O que está na planilha substitui o que já estiver no app nos mesmos dias e notas. Nada mais é apagado.${t.modo==='central'?' Depois tudo é enviado ao monitoramento.':''}</p>
+      <div class="linha" style="gap:8px;justify-content:flex-end"><button class="btn" onclick="fecharModal()">Cancelar</button><button class="btn pri" onclick="Importa.aplicar()">Importar</button></div>`;
+    modal(h);
+  },
+
+  aplicar(){
+    const t=DB.t, L=this.lido, ef=App.ef(t); if(!t||!L) return;
+    if(L.criar){
+      L.nomes.forEach((n,i)=>{ const id='a'+uid(); t.alunos.push({id, nome:String(n).toUpperCase(), ord:i+1}); L.mapa[this.norm(n)]=id; });
+    }
+    const M=L.mapa; let nF=0,nE=0;
+    if(!ef){
+      t.cal.extras=t.cal.extras||{};
+      for(const d in L.freq){
+        let algum=false;
+        for(const k in L.freq[d]){ const id=M[k]; if(!id) continue; (t.freq[d]=t.freq[d]||{})[id]=L.freq[d][k]; nF++; algum=true; }
+        if(algum && !Regras.letivo(t,d)){ t.cal.extras[d]=true; delete t.cal.naoLetivos[d]; nE++; }
+      }
+      for(const d in L.reg) t.reg[d]=L.reg[d];
+      t.ch=t.ch||{}; for(const d in L.ch) t.ch[d]=String(L.ch[d]);
+      for(const k in L.obs) t.obsMes[k]=L.obs[k];
+    }
+    t.nt=t.nt||{}; t.rc=t.rc||{};
+    for(const b in L.nt) for(const c in L.nt[b]){ if(ef!==(c==='EF')) continue; for(const k in L.nt[b][c]){ const id=M[k]; if(!id) continue; const [cv,xv]=L.nt[b][c][k];
+      ((t.nt[b]=t.nt[b]||{})[c]=t.nt[b][c]||{})[id]=strNota(cv)+';'+strNota(xv); } }
+    for(const r in L.rc) for(const c in L.rc[r]){ if(ef!==(c==='EF')) continue; for(const k in L.rc[r][c]){ const id=M[k]; if(!id) continue;
+      ((t.rc[r]=t.rc[r]||{})[c]=t.rc[r][c]||{})[id]=strNota(L.rc[r][c][k]); } }
+    if(!t.professor && L.professor) t.professor=L.professor;
+    this.lido=null; fecharModal(); DB.mudou(); App.render();
+    toast(`Planilha importada: ${nF} marcações de frequência${nE?`, ${nE} dia(s) fora do calendário incluídos como aula`:''}.${t.modo==='central'?' Enviando ao monitoramento…':''}`);
+  },
+
+  cartao(t){
+    if(t.modo==='demo') return '';
+    return `<div class="card"><h2>Importar planilha do diário (Excel)</h2>
+      <p class="sub" style="margin-top:-4px">Para quem já usava a planilha do diário: traz ${App.ef(t)?'as notas de Educação Física':'a frequência, o registro de atividades, as observações dos meses, as notas e as recuperações'}. Os estudantes são reconhecidos pelo nome.</p>
+      <label class="btn" style="display:inline-flex;align-items:center;gap:6px;cursor:pointer">📄 Escolher planilha (.xlsx)<input type="file" accept=".xlsx,.xlsm,.xls" style="display:none" onchange="Importa.escolher(this)"></label></div>`;
   }
 };
 

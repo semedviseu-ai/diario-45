@@ -68,3 +68,4 @@ O professor de Educação Física imprime a parte dele: frequência, registro e 
 - 1.2.0: envio automático mais espaçado (cerca de 10 min, e 1 a 2 min depois de mexer), para a central aguentar a rede toda (central v2.26, com fila).
 - 1.3.0: botão Instalar o diário neste aparelho (tela inicial e aba Turma) e link para a página inicial dos diários (todas as etapas).
 - 1.4.0: abre também as turmas do Diário do 6º ao 9º ano (códigos 69-).
+- 1.5.0: aba Turma → "Importar planilha do diário (Excel)": traz da planilha do diário da rede a frequência (C, F, FJ), o registro de atividades, as observações dos meses, as notas dos 4 bimestres e as recuperações. Os estudantes são reconhecidos pelo nome; datas com erro de digitação (mês ou ano trocado, dia repetido) são corrigidas e avisadas. O código de Ed. Física importa só as notas de Ed. Física. Novo arquivo: `xlsx.mini.min.js` (leitor de planilhas, SheetJS, licença Apache 2.0) — suba junto.
