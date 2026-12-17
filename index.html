@@ -376,7 +376,7 @@ table.grade.mapa td{min-width:34px}
    do Monitoramento quando há internet.
    ===================================================================== */
 const CONFIG = {
-  VERSAO: '1.5.2',
+  VERSAO: '1.5.3',
   // URL /exec da central (Apps Script). Vazio = central ainda não ligada (modo teste).
   URL_CENTRAL: 'https://script.google.com/macros/s/AKfycbwWKGQA3d97Cjx8nGysDag8VgatVOI5wv9RW7K3mxKoeiEboEWoJEZEMzocmrs3el6V/exec',
   GRUPOS: ['4º Ano','5º Ano','4º e 5º Ano (multisseriada)'],
@@ -1510,7 +1510,7 @@ const Importa = {
   },
   casar(t, nomes){
     const mapa={}, faltam=[], me=this, porNome={}, porFon={};
-    t.alunos.forEach(a=>{ porNome[me.norm(a.nome)]=a; const f=me.fon(a.nome).join(' '); (porFon[f]=porFon[f]||[]).push(a); });
+    t.alunos.filter(a=>!a.oculto).forEach(a=>{ porNome[me.norm(a.nome)]=a; const f=me.fon(a.nome).join(' '); (porFon[f]=porFon[f]||[]).push(a); });
     nomes.forEach(n=>{
       const k=me.norm(n); let a=porNome[k];
       if(!a){ const c=porFon[me.fon(n).join(' ')]||[]; if(c.length===1) a=c[0]; }
@@ -1520,7 +1520,7 @@ const Importa = {
   },
   /* para cada nome não encontrado: o estudante da turma mais parecido que ainda não foi casado */
   sugestoes(t, faltam, mapa){
-    const usados=new Set(Object.values(mapa)), livres=t.alunos.filter(a=>!usados.has(a.id)), out={};
+    const usados=new Set(Object.values(mapa)), livres=t.alunos.filter(a=>!a.oculto && !usados.has(a.id)), out={};
     faltam.forEach(n=>{ let best=null, bs=0; livres.forEach(a=>{ const sc=this.parecido(n,a.nome); if(sc>bs){ bs=sc; best=a; } }); if(best && bs>=0.5) out[n]=best.id; });
     return {livres, out};
   },
