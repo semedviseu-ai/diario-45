@@ -73,3 +73,4 @@ O professor de Educação Física imprime a parte dele: frequência, registro e 
 - 1.5.2: importação reconhece nomes escritos de jeito parecido (SOUSA/SOUZA, CORREA/CORREIA, TH/T, Y/I, letras dobradas). Para cada nome que ainda não bater, a tela mostra uma lista para escolher: "= estudante da turma" (mesma pessoa, nome diferente — já vem sugerido quando é parecido), "incluir na turma" ou "deixar de fora".
 - 1.5.3: a importação ignora estudantes excluídos no monitoramento (não casa nomes com eles).
 - 1.6.0: vale sempre o último lançamento (do diário ou do gestor no monitoramento). Os avisos do app explicam isso.
+- 1.6.1: o link do WhatsApp entra direto na turma também no 1º acesso (antes a página recarregava e pedia o código).
