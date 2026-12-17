@@ -376,7 +376,7 @@ table.grade.mapa td{min-width:34px}
    do Monitoramento quando há internet.
    ===================================================================== */
 const CONFIG = {
-  VERSAO: '1.5.1',
+  VERSAO: '1.5.2',
   // URL /exec da central (Apps Script). Vazio = central ainda não ligada (modo teste).
   URL_CENTRAL: 'https://script.google.com/macros/s/AKfycbwWKGQA3d97Cjx8nGysDag8VgatVOI5wv9RW7K3mxKoeiEboEWoJEZEMzocmrs3el6V/exec',
   GRUPOS: ['4º Ano','5º Ano','4º e 5º Ano (multisseriada)'],
@@ -1494,16 +1494,35 @@ const Importa = {
   },
 
   /* casa os nomes da planilha com os estudantes da turma */
+  /* forma "sonora" do nome: SOUSA = SOUZA, CORREA = CORREIA, TH = T, Y = I, letras dobradas… */
+  fon(s){
+    return this.norm(s).split(' ').filter(w=>!/^(DE|DA|DO|DAS|DOS|E)$/.test(w)).map(w=>w
+      .replace(/TH/g,'T').replace(/PH/g,'F').replace(/Y/g,'I').replace(/W/g,'V').replace(/K/g,'C').replace(/Z/g,'S').replace(/Ç/g,'S')
+      .replace(/EI/g,'E').replace(/OU/g,'O').replace(/([A-Z])\1+/g,'$1').replace(/H/g,'').replace(/(.)[AEIOU]$/,'$1')).filter(Boolean);
+  },
+  parecido(a,b){   // 0 a 1
+    const A=this.fon(a), B=this.fon(b); if(!A.length||!B.length) return 0;
+    let c=0; const usados=new Set();
+    A.forEach(w=>{ const j=B.findIndex((x,i)=>!usados.has(i)&&x===w); if(j>=0){ usados.add(j); c++; } });
+    let sc=2*c/(A.length+B.length);
+    if(A[0]!==B[0]) sc*=0.5;   // o primeiro nome precisa bater
+    return sc;
+  },
   casar(t, nomes){
-    const mapa={}, faltam=[], me=this, porNome={};
-    t.alunos.forEach(a=>{ porNome[me.norm(a.nome)]=a; });
-    const pontas=s=>{ const p=me.norm(s).split(' '); return p[0]+' '+p[p.length-1]; };
+    const mapa={}, faltam=[], me=this, porNome={}, porFon={};
+    t.alunos.forEach(a=>{ porNome[me.norm(a.nome)]=a; const f=me.fon(a.nome).join(' '); (porFon[f]=porFon[f]||[]).push(a); });
     nomes.forEach(n=>{
       const k=me.norm(n); let a=porNome[k];
-      if(!a){ const cand=t.alunos.filter(x=>pontas(x.nome)===pontas(n)); if(cand.length===1) a=cand[0]; }
+      if(!a){ const c=porFon[me.fon(n).join(' ')]||[]; if(c.length===1) a=c[0]; }
       if(a) mapa[k]=a.id; else faltam.push(n);
     });
     return {mapa, faltam};
+  },
+  /* para cada nome não encontrado: o estudante da turma mais parecido que ainda não foi casado */
+  sugestoes(t, faltam, mapa){
+    const usados=new Set(Object.values(mapa)), livres=t.alunos.filter(a=>!usados.has(a.id)), out={};
+    faltam.forEach(n=>{ let best=null, bs=0; livres.forEach(a=>{ const sc=this.parecido(n,a.nome); if(sc>bs){ bs=sc; best=a; } }); if(best && bs>=0.5) out[n]=best.id; });
+    return {livres, out};
   },
 
   async escolher(input){
@@ -1534,10 +1553,12 @@ const Importa = {
     h+='</ul>';
     L.faltam=faltam;
     if(faltam.length){
-      const incluir = t.modo==='central' && !ef;
-      h+=`<div class="aviso" style="background:#fff4e5;border-radius:10px;padding:8px 10px;margin:8px 0;font-size:13px"><b>Não estão nesta turma do monitoramento:</b><br>${faltam.map(esc).join('<br>')}`+
-        (incluir ? `<label style="display:flex;gap:8px;align-items:flex-start;margin-top:8px;font-size:13px"><input type="checkbox" id="impIncluir" checked style="margin-top:3px"><span><b>Incluir na turma</b> como inserção do(a) professor(a): aparecem no monitoramento com essa marcação para a escola conferir, e os dados deles da planilha entram logo em seguida.</span></label>`
-                 : `<br><small>${ef?'Peça ao(à) professor(a) regente para importar a planilha: ele(a) inclui esses estudantes.':'Confira se o nome está igual ao do monitoramento.'}</small>`)+`</div>`;
+      const incluir = t.modo==='central' && !ef, {livres, out}=this.sugestoes(t, faltam, mapa);
+      const opts=(n)=>`<option value="__novo"${!out[n]&&incluir?' selected':''} ${incluir?'':'disabled'}>➕ incluir na turma (inserção do professor)</option><option value="__fora"${!out[n]&&!incluir?' selected':''}>— deixar de fora —</option>`+
+        livres.map(a=>`<option value="${esc(a.id)}"${out[n]===a.id?' selected':''}>= ${esc(a.nome)}</option>`).join('');
+      h+=`<div class="aviso" style="background:#fff4e5;border-radius:10px;padding:8px 10px;margin:8px 0;font-size:13px"><b>Nomes da planilha que não estão iguais no monitoramento</b> — confira cada um:`+
+        faltam.map((n,i)=>`<div style="margin-top:8px"><div><b>${esc(n)}</b></div><select class="impSel" data-n="${i}" style="width:100%;margin-top:3px;padding:6px;border-radius:8px;border:1px solid #d9c9a3;font:inherit;font-size:13px">${opts(n)}</select></div>`).join('')+
+        `<div style="margin-top:8px;font-size:12px">“=” é o mesmo estudante com o nome escrito diferente (já sugerido quando parecido). ${incluir?'“Incluir” cria o estudante no monitoramento com a marcação de inserção do(a) professor(a), para a escola conferir.':ef?'Estudante novo só pode ser incluído pelo código do(a) regente.':''}</div></div>`;
     }
     if(L.avisos.length) h+=`<details style="margin:8px 0;font-size:13px"><summary>${L.avisos.length} aviso(s) da planilha</summary>${L.avisos.map(a=>`<div>• ${esc(a)}</div>`).join('')}</details>`;
     h+=`<p class="sub" style="font-size:12.5px">O que está na planilha substitui o que já estiver no app nos mesmos dias e notas. Nada mais é apagado.${t.modo==='central'?' Depois tudo é enviado ao monitoramento.':''}</p>
@@ -1550,8 +1571,14 @@ const Importa = {
     if(L.criar){
       L.nomes.forEach((n,i)=>{ const id='a'+uid(); t.alunos.push({id, nome:String(n).toUpperCase(), ord:i+1}); L.mapa[this.norm(n)]=id; });
     }
-    const incl = !L0 && !!(document.getElementById('impIncluir')||{}).checked && (L.faltam||[]).length;
-    if(incl){ t.alunosPend = Array.from(new Set([...(t.alunosPend||[]), ...L.faltam])); this.pend = {codigo:t.codigo, L}; }
+    let novos=[];
+    if(!L0){
+      L.mapaManual={};
+      document.querySelectorAll('.impSel').forEach(sel=>{ const n=L.faltam[+sel.dataset.n], v=sel.value;
+        if(v==='__novo') novos.push(n); else if(v!=='__fora'){ L.mapa[this.norm(n)]=v; L.mapaManual[this.norm(n)]=v; } });
+    }
+    const incl = novos.length>0;
+    if(incl){ t.alunosPend = Array.from(new Set([...(t.alunosPend||[]), ...novos])); this.pend = {codigo:t.codigo, L}; L.faltam=novos; }
     const M=L.mapa; let nF=0,nE=0;
     if(!ef){
       t.cal.extras=t.cal.extras||{};
@@ -1583,7 +1610,7 @@ const Importa = {
     const P=this.pend; this.pend=null;
     if(r.novos.recusado){ toast('Os estudantes novos não foram incluídos ('+r.novos.recusado+').'); return; }
     if(P && P.codigo===t.codigo){
-      const {mapa}=this.casar(t, P.L.nomes); P.L.mapa=mapa;
+      const {mapa}=this.casar(t, P.L.nomes); P.L.mapa=Object.assign(mapa, P.L.mapaManual||{});
       this.aplicar(t, P.L); Entradas.registrar(t); t.sync.pend = Entradas.pendentes(t)>0;
       toast(`${nomes.length} estudante(s) incluído(s) no monitoramento (inserção do professor) com os dados da planilha.`);
       setTimeout(()=>Sync.enviar(),1500);
