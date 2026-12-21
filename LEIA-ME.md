@@ -74,3 +74,4 @@ O professor de Educação Física imprime a parte dele: frequência, registro e 
 - 1.5.3: a importação ignora estudantes excluídos no monitoramento (não casa nomes com eles).
 - 1.6.0: vale sempre o último lançamento (do diário ou do gestor no monitoramento). Os avisos do app explicam isso.
 - 1.6.1: o link do WhatsApp entra direto na turma também no 1º acesso (antes a página recarregava e pedia o código).
+- 1.6.2: reconhece também os códigos do diário da EJA (EJ-…).
