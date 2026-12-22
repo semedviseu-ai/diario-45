@@ -1,6 +1,6 @@
 /* Service worker do Diário do 4º e 5º ano: guarda o app no aparelho para funcionar sem internet.
    Ao publicar uma versão nova, mude o número abaixo. */
-const VERSAO = 'diario-45-v1.6.3';
+const VERSAO = 'diario-45-v1.7.0';
 const ARQUIVOS = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './xlsx.mini.min.js',
   // páginas fixas do diário impresso (hino, apresentação, orientações, objetivos)
   ...['capa','p02','p44','p45','p46','p47'].map(p => './paginas/' + p + '.svg')];
