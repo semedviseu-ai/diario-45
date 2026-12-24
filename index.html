@@ -376,7 +376,7 @@ table.grade.mapa td{min-width:34px}
    do Monitoramento quando há internet.
    ===================================================================== */
 const CONFIG = {
-  VERSAO: '1.7.0',
+  VERSAO: '1.8.0',
   // URL /exec da central (Apps Script). Vazio = central ainda não ligada (modo teste).
   URL_CENTRAL: 'https://script.google.com/macros/s/AKfycbwWKGQA3d97Cjx8nGysDag8VgatVOI5wv9RW7K3mxKoeiEboEWoJEZEMzocmrs3el6V/exec',
   GRUPOS: ['4º Ano','5º Ano','4º e 5º Ano (multisseriada)'],
@@ -1726,6 +1726,17 @@ const RecAl = {
 (function(){ const vR=App.vRec, vN=App.vNotas;
   App.vRec=function(t,r){ let c=''; try{ c=RecAl.card(t,r); }catch(e){ console.error(e); } return c+vR.apply(this,arguments); };
   App.vNotas=function(t){ const h=vN.apply(this,arguments); let a=''; try{ if(!/^r[12]$/.test(this.modoNota||'')) a=RecAl.aviso(t); }catch(e){ console.error(e); } return a+h; };
+})();
+</script>
+
+<script>
+/* 1.8.0: acesso ao Diagnóstico do 4º e 5º ano (inicial, meio do ano e final) — só para o(a) professor(a) regente de turma da rede */
+(function(){
+  function dg(t){ if(!t||t.modo!=='central'||t.papel==='ef'||!/^45-/.test(String(t.codigo||''))) return '';
+    return `<div class="card" style="border-left:5px solid #14502b;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><div style="flex:1;min-width:220px"><b>📋 Diagnóstico do 4º e 5º ano</b><br><small class="sub">Avaliação diagnóstica de Língua Portuguesa e Matemática (6 habilidades cada): inicial, meio do ano e final. Os resultados vão para a escola e para a SEMED.</small></div><a class="btn pri" href="../monitoramento/diagnostico45.html#codigo=${encodeURIComponent(t.codigo)}">Abrir o diagnóstico</a></div>`; }
+  const vT=App.vTurma, vN=App.vNotas;
+  App.vTurma=function(t){ let c=''; try{ c=dg(t); }catch(e){ console.error(e); } return c+vT.apply(this,arguments); };
+  App.vNotas=function(t){ const h=vN.apply(this,arguments); let c=''; try{ c=dg(t); }catch(e){ console.error(e); } return c+h; };
 })();
 </script>
 
