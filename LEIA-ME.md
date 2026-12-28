@@ -76,3 +76,4 @@ O professor de Educação Física imprime a parte dele: frequência, registro e 
 - 1.6.1: o link do WhatsApp entra direto na turma também no 1º acesso (antes a página recarregava e pedia o código).
 - 1.6.2: reconhece também os códigos do diário da EJA (EJ-…).
 - 1.6.3: reconhece também os códigos do diário da EJA 3ª e 4ª etapa (E3-…).
+- 1.8.1: proteção contra clique repetido (o botão fica travado até a central responder; pedido igual não vai duas vezes; prazo máximo de 3 minutos). Não desfazer.
