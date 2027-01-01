@@ -82,3 +82,4 @@ O professor de Educação Física imprime a parte dele: frequência, registro e 
 - 1.11.0: revisão geral. Data ou hora errada do aparelho não faz perder lançamento; o diário ocupa cerca de um quarto do espaço no aparelho; duas janelas abertas não apagam uma o que a outra fez; quando a central está ocupada, avisa e tenta de novo sozinho. Não desfazer.
 - 1.12.0: no celular, a frequência do mês cabe na largura da tela (uma tira por estudante, `tiraMes`; toque no estudante abre o mês dele, `verMes`); no computador continua a grade. Os botões de mês, componente e bimestre quebram a linha em vez de rolar. O Monitoramento passou a se chamar Escola em Dia. A folha impressa não mudou. Não desfazer.
 - 1.14.0: nota e média sem arredondar (decisão do Robson, 31/12/2026). 5,0 ou mais aprova; 4,95 continua 4,95 e reprova. Não desfazer.
+- 1.14.1: ícone novo do sistema, da série "Ícones dos sistemas da SEMED" (pedido do Robson, 01/01/2027). Não desfazer.
