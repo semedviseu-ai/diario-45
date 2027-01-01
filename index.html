@@ -411,7 +411,7 @@ table.grade.mapa td{min-width:34px}
    do Monitoramento quando há internet.
    ===================================================================== */
 const CONFIG = {
-  VERSAO: '1.13.0',
+  VERSAO: '1.14.0',
   // URL /exec da central (Apps Script). Vazio = central ainda não ligada (modo teste).
   URL_CENTRAL: 'https://script.google.com/macros/s/AKfycbwWKGQA3d97Cjx8nGysDag8VgatVOI5wv9RW7K3mxKoeiEboEWoJEZEMzocmrs3el6V/exec',
   GRUPOS: ['4º Ano','5º Ano','4º e 5º Ano (multisseriada)'],
@@ -1286,11 +1286,12 @@ const COMP=[{k:'LP',n:'Língua Portuguesa',a:'POR',i:0},{k:'AR',n:'Artes',a:'ART
             {k:'CN',n:'Ciências',a:'CIE',i:2},{k:'MT',n:'Matemática',a:'MAT',i:1},{k:'ER',n:'Ensino Religioso',a:'E. REL',i:6},{k:'EA',n:'Educação Ambiental',a:'E. AMB',i:7}];
 const lerNota = s => { if(s==null) return null; s=String(s).trim().replace(',','.'); if(s==='') return null; const n=Number(s); return isFinite(n) ? Math.round(n*100)/100 : null; };
 const strNota = v => v==null ? '' : String(Math.round(v*100)/100);
-const fmtNota = v => v==null ? '' : (Math.round(v*100)/100).toFixed(Math.round(v*100)%10 ? 2 : 1).replace('.',',');
+/* nota e média sem arredondar (até 3 casas): 4,95 não vira 5,0 */
+const fmtNota = v => { if(v==null) return ''; const s=String(Math.floor(v*1000+1e-5)/1000); return (s.includes('.') ? s : s+'.0').replace('.',','); };
 const parNota = s => { const p=String(s||'').split(';'); return [lerNota(p[0]), lerNota(p[1])]; };
 const somaNota = (c,x) => c==null && x==null ? null : Math.round(((c||0)+(x||0))*100)/100;
 /* média de um semestre sem recuperação: (1ª×2 + 2ª×3) ÷ 5 */
-const mediaSem = (t,x,ck,r) => { const a=Mapa.notaBim(t,x,ck,r*2-1), b=Mapa.notaBim(t,x,ck,r*2); if(a==null||b==null) return null; return Math.round((a*2+b*3)/5*10)/10; };
+const mediaSem = (t,x,ck,r) => { const a=Mapa.notaBim(t,x,ck,r*2-1), b=Mapa.notaBim(t,x,ck,r*2); if(a==null||b==null) return null; return Math.round((a*2+b*3)*200)/1000; };
 const Mapa = {
   notaBim(t,x,ck,b){ const [c,e]=parNota((((t.nt||{})[b]||{})[ck]||{})[x.id]); return somaNota(c,e); },
   rec(t,x,ck,r){ return lerNota((((t.rc||{})[r]||{})[ck]||{})[x.id]); },
@@ -1302,7 +1303,7 @@ const Mapa = {
     sub(0,1,r1); sub(2,3,r2);
     const pond=[ef[0]==null?null:ef[0]*2, ef[1]==null?null:ef[1]*3, ef[2]==null?null:ef[2]*2, ef[3]==null?null:ef[3]*3];
     const tot = pond.some(v=>v!=null) ? Math.round(pond.reduce((s,v)=>s+(v||0),0)*100)/100 : null;
-    const completo = n.every(v=>v!=null), media = completo ? Math.round(tot)/10 : null;
+    const completo = n.every(v=>v!=null), media = completo ? Math.round(tot*100)/1000 : null;
     const F = ck==='EF' ? (t.freqEF||{}) : t.freq, c=Regras.contPeriodo(t,x,t.cal.inicio,t.cal.fim,F), temF = c.p||c.f;
     const res = x.sit ? SIT[x.sit].toUpperCase() : completo ? (media>=5?'APROVADO':'REPROVADO') : '';
     return { n, r1, r2, ef, pond, tot, media, p: temF?c.p:null, f: temF?c.f:null, res };
